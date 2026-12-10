@@ -138,7 +138,7 @@ jobs:
               p.write_text(re.sub(r'^os_profile\s*=\s*"[^"]*"', 'os_profile = "%s"' % want,
                                   text, count=1, flags=re.M))
               print("os_profile rewritten to", want)
-          after = re.search(r'^os_profile\s*=\s*"([^"]*)"', new, re.M)
+          after = re.search(r'^os_profile\s*=\s*"([^"]*)"', p.read_text(), re.M)
           print("os_profile after: ", after.group(1))
 
           # emit_prelink.py accepts --fileset-reference: a symbol-bearing RELEASE comparison
