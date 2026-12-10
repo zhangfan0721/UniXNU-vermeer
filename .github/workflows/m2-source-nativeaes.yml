@@ -127,13 +127,17 @@ jobs:
           from pathlib import Path
           p = Path("board.toml")
           text = p.read_text()
+          want = os.environ["PROFILE_DIR"]
           before = re.search(r'^os_profile\s*=\s*"([^"]*)"', text, re.M)
           print("os_profile before:", before.group(1) if before else "(missing)")
-          new = re.sub(r'^os_profile\s*=\s*"[^"]*"',
-                       'os_profile = "%s"' % os.environ["PROFILE_DIR"], text, count=1, flags=re.M)
-          if new == text:
-              raise SystemExit("os_profile not rewritten")
-          p.write_text(new)
+          if before is None:
+              raise SystemExit("board.toml has no os_profile line")
+          if before.group(1) == want:
+              print("os_profile already", want)
+          else:
+              p.write_text(re.sub(r'^os_profile\s*=\s*"[^"]*"', 'os_profile = "%s"' % want,
+                                  text, count=1, flags=re.M))
+              print("os_profile rewritten to", want)
           after = re.search(r'^os_profile\s*=\s*"([^"]*)"', new, re.M)
           print("os_profile after: ", after.group(1))
 

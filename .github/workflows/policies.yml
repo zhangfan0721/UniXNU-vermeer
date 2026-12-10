@@ -146,11 +146,17 @@ jobs:
           from pathlib import Path
           p = Path("board.toml")
           text = p.read_text()
-          new = re.sub(r'^os_profile\s*=\s*"[^"]*"', 'os_profile = "%s"' % os.environ["PROFILE_DIR"],
-                       text, count=1, flags=re.M)
-          if new == text: raise SystemExit("os_profile not rewritten")
-          p.write_text(new)
-          print("os_profile:", re.search(r'^os_profile\s*=\s*"([^"]*)"', new, re.M).group(1))
+          want = os.environ["PROFILE_DIR"]
+          current = re.search(r'^os_profile\s*=\s*"([^"]*)"', text, re.M)
+          if current is None:
+              raise SystemExit("board.toml has no os_profile line")
+          if current.group(1) == want:
+              print("os_profile already", want)
+          else:
+              p.write_text(re.sub(r'^os_profile\s*=\s*"[^"]*"', 'os_profile = "%s"' % want,
+                                  text, count=1, flags=re.M))
+              print("os_profile rewritten to", want)
+          print("os_profile:", re.search(r'^os_profile\s*=\s*"([^"]*)"', p.read_text(), re.M).group(1))
           PY
 
       - name: Optionally fetch the whole IPSW locally (fallback for Range transport)
