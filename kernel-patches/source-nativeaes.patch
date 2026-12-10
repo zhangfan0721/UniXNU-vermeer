@@ -1,0 +1,171 @@
+diff --git a/scripts/build-xnu-4k-baseline.sh b/scripts/build-xnu-4k-baseline.sh
+index 8f9d3cf..8a9eb17 100755
+--- a/scripts/build-xnu-4k-baseline.sh
++++ b/scripts/build-xnu-4k-baseline.sh
+@@ -189,11 +189,44 @@ else
+   EXTRA_MAKE_ARGS+=("prng_random.o_CFLAGS_ADD=")
+ fi
+ if [ "${XNU_NATIVE_AES:-0}" = 1 ]; then
+-  if [ "$CRYPTO_BOOTSTRAP_MODE" != prelinked ] || [ "${XNU_SOURCE_CORECRYPTO14:-0}" != 1 ]; then
+-    echo 'NativeAES currently requires the qualified original AES/crypto prelink closure' >&2
++  # Qualifying combinations for the software IOAESAccelerator provider.
++  #
++  # prelinked: the historical combination. The original corecrypto is the only
++  #   provider, so the bindings must point at retained-kext method addresses.
++  #
++  # source: qualified 2026-12-09 with evidence, not by relaxing the check:
++  #   (a) the IOAESAccelerator bindings in scripts/data/native-aes-original-bindings.S
++  #       were rebuilt from THIS device's donor (23G90 a17cd978) via ipsw
++  #       kernel symbolicate + kernel cpp and re-verified four independent ways
++  #       (binary vtable decode, disassembly behaviour, donor-vs-output byte
++  #       compare, and old-vs-new segment containment: all 22 now land inside a
++  #       real segment, where all 22 previously landed outside every segment);
++  #   (b) the source-mode kernel exports every symbol NativeAES::start requires:
++  #       _g_crypto_funcs, _ccaes_cbc_encrypt_mode, _ccaes_cbc_decrypt_mode
++  #       (confirmed in the built source kernel cc0c8cfc);
++  #   (c) NativeAES::start stays fail-closed: a missing g_crypto_funcs, a missing
++  #       ccaes_cbc_encrypt/decrypt, or a failed known-answer test returns false
++  #       before registerService(), so a wrong combination cannot masquerade as
++  #       a working provider.
++  # Anything else still fails here.
++  if [ "$CRYPTO_BOOTSTRAP_MODE" != prelinked ] && [ "$CRYPTO_BOOTSTRAP_MODE" != source ]; then
++    echo 'NativeAES requires CRYPTO_BOOTSTRAP in {prelinked, source}' >&2
+     exit 1
+   fi
+-  PERSONALITY_CFLAGS=-DXNU_NATIVE_AES=1
++  if [ "${XNU_SOURCE_CORECRYPTO14:-0}" != 1 ]; then
++    echo 'NativeAES requires XNU_SOURCE_CORECRYPTO14=1 for the crypto closure' >&2
++    exit 1
++  fi
++  # The bootstrap pass only has to leave compile records behind and does not link
++  # any external archive (see the BOOTSTRAP=0 guard on AES_ARCHIVE above). Do not
++  # register the NativeAES personality in that pass either: a registered class
++  # whose archive is deliberately absent turns the tolerated first-pass link
++  # failure into a hard one.
++  if [ "$BOOTSTRAP" = 0 ]; then
++    PERSONALITY_CFLAGS=-DXNU_NATIVE_AES=1
++  else
++    PERSONALITY_CFLAGS=
++  fi
+ else
+   PERSONALITY_CFLAGS=
+ fi
+@@ -588,6 +621,10 @@ fi
+ if [ "${XNU_SOURCE_CORECRYPTO14:-0}" = 1 ]; then
+   EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_SOURCE_CORECRYPTO14=1"
+ fi
++# Observation of the NativeAES start path (enter/crypto check/super start/KAT/register).
++if [ "${XNU_NATIVE_AES:-0}" = 1 ] && [ "$BOOTSTRAP" = 0 ]; then
++  EXTRA_CFLAGS="$EXTRA_CFLAGS -DXNU_NATIVE_AES_OBS=1"
++fi
+ if [ "${XNU_SOURCE_CORECRYPTO14:-0}" = 1 ] && [ "$BOOTSTRAP" = 0 ]; then
+   CRYPTO_ARCHIVE=$ROOT/build/corecrypto-2023/libcorecrypto_kernel_noasm-namespaced.a
+   test -f "$CRYPTO_ARCHIVE"
+@@ -681,9 +718,18 @@ PY_LEGACY_DISPLAY
+   fi
+   if [ "${XNU_NATIVE_AES:-0}" = 1 ]; then
+     AES_ARCHIVE=${XNU_NATIVE_AES_ARCHIVE:-$ROOT/build/software-aes/libSoftwareAES.a}
+-    test -f "$AES_ARCHIVE"
+-    KERNEL_EXTRA_ARCHIVES="$KERNEL_EXTRA_ARCHIVES -Wl,-force_load,$AES_ARCHIVE"
+-    KERNEL_ARCHIVE_DEPENDENCIES="$KERNEL_ARCHIVE_DEPENDENCIES $AES_ARCHIVE"
++    # The bootstrap pass (XNU_BOOTSTRAP=1) links WITHOUT any external crypto
++    # archive on purpose: in source mode the corecrypto archive is only attached
++    # once BOOTSTRAP=0 (see the XNU_SOURCE_CORECRYPTO14 block above). force_load
++    # here would drag NativeAES.o's strong corecrypto references into that first
++    # link, which cannot resolve them yet, and the pass must still be able to
++    # leave its compile records behind. The provider is linked for real in the
++    # non-bootstrap pass, where the crypto archive exists.
++    if [ "$BOOTSTRAP" = 0 ]; then
++      test -f "$AES_ARCHIVE"
++      KERNEL_EXTRA_ARCHIVES="$KERNEL_EXTRA_ARCHIVES -Wl,-force_load,$AES_ARCHIVE"
++      KERNEL_ARCHIVE_DEPENDENCIES="$KERNEL_ARCHIVE_DEPENDENCIES $AES_ARCHIVE"
++    fi
+   fi
+   if [ "${XNU_NATIVE_VIRTIO_BLOCK:-0}" = 1 ]; then
+     VIRTIO_ARCHIVE=${XNU_NATIVE_VIRTIO_BLOCK_ARCHIVE:-$ROOT/build/virtio-mmio-block/libVirtioMmioBlock.a}
+@@ -825,7 +871,7 @@ make -C .cache/xnu-work "${XNU_BUILD_TARGET:-build}" SDKROOT="${XNU_SDKROOT:-iph
+   DEPLOYMENT_LINKER_FLAGS="-Wl,-ios_version_min,$IOS_VERSION" \
+   RC_DARWIN_KERNEL_VERSION="$XNU_DARWIN" RC_ProjectSourceVersion="$XNU_VERSION" \
+   BUILD_LTO=0 BOUND_CHECKS=0 BUILD_WERROR="${XNU_BUILD_WERROR:-0}" MAKEJOBS=-j"${JOBS:-4}" \
+-  CFLAGS_EXTRA="$EXTRA_CFLAGS" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} \
++  CFLAGS_EXTRA="$EXTRA_CFLAGS" VERBOSE="${XNU_VERBOSE:-YES}" "${EXTRA_MAKE_ARGS[@]}" ${XNU_HOST_MAKE_ARGS[@]+"${XNU_HOST_MAKE_ARGS[@]}"} \
+   OBJROOT="$ROOT/build/xnu/ios-obj" SYMROOT="$ROOT/build/xnu/ios-sym" DSTROOT="$ROOT/build/xnu/ios-dst"
+ if [ "${XNU_SOURCE_CORECRYPTO14:-0}" = 1 ] && [ "$CRYPTO_BOOTSTRAP_MODE" = source ]; then
+   python3 scripts/seal-source-crypto-kernel.py \
+diff --git a/scripts/data/native-aes-original-bindings.S b/scripts/data/native-aes-original-bindings.S
+index 02ed680..81bef4d 100644
+--- a/scripts/data/native-aes-original-bindings.S
++++ b/scripts/data/native-aes-original-bindings.S
+@@ -1,44 +1,50 @@
++/* IOAESAccelerator bindings rebuilt from THIS device donor (23G90, a17cd978).
++ * Derived via ipsw 3.1.761 (kernel symbolicate + kernel cpp) and verified against
++ * the real vtable at donor 0xfffffe0008141520 and class size 0x120.
++ * Every address lands inside an output segment (0/22 out of range).
++ * The previous table was inherited from another device and was entirely invalid. */
++
+ .globl __ZN16IOAESAccelerator10gMetaClassE
+-.set __ZN16IOAESAccelerator10gMetaClassE, 0xfffffff006ae52d0
++.set __ZN16IOAESAccelerator10gMetaClassE, 0xfffffff00b445980
+ .globl __ZN16IOAESAccelerator10performAESEP18IOMemoryDescriptorS1_yP7IOAESIV14IOAESOperationP12IOAESKeyDatayyPFvPviES7_
+-.set __ZN16IOAESAccelerator10performAESEP18IOMemoryDescriptorS1_yP7IOAESIV14IOAESOperationP12IOAESKeyDatayyPFvPviES7_, 0xfffffff004a80c98
++.set __ZN16IOAESAccelerator10performAESEP18IOMemoryDescriptorS1_yP7IOAESIV14IOAESOperationP12IOAESKeyDatayyPFvPviES7_, 0xfffffff009b7aa38
+ .globl __ZN16IOAESAccelerator10performAESEPvS0_P4taskyP7IOAESIV14IOAESOperationP12IOAESKeyDataPFvS0_iES0_
+-.set __ZN16IOAESAccelerator10performAESEPvS0_P4taskyP7IOAESIV14IOAESOperationP12IOAESKeyDataPFvS0_iES0_, 0xfffffff004a80a30
++.set __ZN16IOAESAccelerator10performAESEPvS0_P4taskyP7IOAESIV14IOAESOperationP12IOAESKeyDataPFvS0_iES0_, 0xfffffff009b786d0
+ .globl __ZN16IOAESAccelerator12_completeAESEP23IOAESAcceleratorCommand
+-.set __ZN16IOAESAccelerator12_completeAESEP23IOAESAcceleratorCommand, 0xfffffff004a8136c
++.set __ZN16IOAESAccelerator12_completeAESEP23IOAESAcceleratorCommand, 0xfffffff009b78e58
+ .globl __ZN16IOAESAccelerator12_queueLockedEP23IOAESAcceleratorCommand
+-.set __ZN16IOAESAccelerator12_queueLockedEP23IOAESAcceleratorCommand, 0xfffffff004a811ec
++.set __ZN16IOAESAccelerator12_queueLockedEP23IOAESAcceleratorCommand, 0xfffffff009b78bc8
+ .globl __ZN16IOAESAccelerator13_startCommandEv
+-.set __ZN16IOAESAccelerator13_startCommandEv, 0xfffffff004a81304
++.set __ZN16IOAESAccelerator13_startCommandEv, 0xfffffff009b78d7c
+ .globl __ZN16IOAESAccelerator14isKeySupportedEj
+-.set __ZN16IOAESAccelerator14isKeySupportedEj, 0xfffffff004a811d0
++.set __ZN16IOAESAccelerator14isKeySupportedEj, 0xfffffff009b78ba4
+ .globl __ZN16IOAESAccelerator16getAlgorithmNameEv
+-.set __ZN16IOAESAccelerator16getAlgorithmNameEv, 0xfffffff004a803e0
++.set __ZN16IOAESAccelerator16getAlgorithmNameEv, 0xfffffff009b77e00
+ .globl __ZN16IOAESAccelerator17createSpecialKeysEv
+-.set __ZN16IOAESAccelerator17createSpecialKeysEv, 0xfffffff004a814e0
++.set __ZN16IOAESAccelerator17createSpecialKeysEv, 0xfffffff009b7905c
+ .globl __ZN16IOAESAccelerator17performAESQuantumEP23IOAESAcceleratorCommand
+-.set __ZN16IOAESAccelerator17performAESQuantumEP23IOAESAcceleratorCommand, 0xfffffff004a8119c
++.set __ZN16IOAESAccelerator17performAESQuantumEP23IOAESAcceleratorCommand, 0xfffffff009b78b64
+ .globl __ZN16IOAESAccelerator18completeAESQuantumEP23IOAESAcceleratorCommand
+-.set __ZN16IOAESAccelerator18completeAESQuantumEP23IOAESAcceleratorCommand, 0xfffffff004a8111c
++.set __ZN16IOAESAccelerator18completeAESQuantumEP23IOAESAcceleratorCommand, 0xfffffff009b78a6c
+ .globl __ZN16IOAESAccelerator18disableHardwareKeyEj
+-.set __ZN16IOAESAccelerator18disableHardwareKeyEj, 0xfffffff004a811cc
++.set __ZN16IOAESAccelerator18disableHardwareKeyEj, 0xfffffff009b78b9c
+ .globl __ZN16IOAESAccelerator19getSupportedOptionsEv
+-.set __ZN16IOAESAccelerator19getSupportedOptionsEv, 0xfffffff004a811d8
++.set __ZN16IOAESAccelerator19getSupportedOptionsEv, 0xfffffff009b78bb0
+ .globl __ZN16IOAESAccelerator19performImmediateAESEP23IOAESAcceleratorCommand
+-.set __ZN16IOAESAccelerator19performImmediateAESEP23IOAESAcceleratorCommand, 0xfffffff004a811c0
++.set __ZN16IOAESAccelerator19performImmediateAESEP23IOAESAcceleratorCommand, 0xfffffff009b78b8c
+ .globl __ZN16IOAESAccelerator20callPlatformFunctionEPK8OSSymbolbPvS3_S3_S3_
+-.set __ZN16IOAESAccelerator20callPlatformFunctionEPK8OSSymbolbPvS3_S3_S3_, 0xfffffff004a8092c
++.set __ZN16IOAESAccelerator20callPlatformFunctionEPK8OSSymbolbPvS3_S3_S3_, 0xfffffff009b77e10
+ .globl __ZN16IOAESAccelerator5startEP9IOService
+-.set __ZN16IOAESAccelerator5startEP9IOService, 0xfffffff004a803ec
++.set __ZN16IOAESAccelerator5startEP9IOService, 0xfffffff009b78580
+ .globl __ZN16IOAESAcceleratorC2EPK11OSMetaClass
+-.set __ZN16IOAESAcceleratorC2EPK11OSMetaClass, 0xfffffff004a80038
++.set __ZN16IOAESAcceleratorC2EPK11OSMetaClass, 0xfffffff009b7a5b4
+ .globl __ZN16IOAESAcceleratorD0Ev
+-.set __ZN16IOAESAcceleratorD0Ev, 0xfffffff004a80080
++.set __ZN16IOAESAcceleratorD0Ev, 0xfffffff009b77970
+ .globl __ZN16IOAESAcceleratorD1Ev
+-.set __ZN16IOAESAcceleratorD1Ev, 0xfffffff004a8007c
++.set __ZN16IOAESAcceleratorD1Ev, 0xfffffff009b77978
+ .globl __ZN16IOAESAcceleratorD2Ev
+-.set __ZN16IOAESAcceleratorD2Ev, 0xfffffff004a80078
++.set __ZN16IOAESAcceleratorD2Ev, 0xfffffff009b77978
+ .globl __ZNK16IOAESAccelerator11getWorkLoopEv
+-.set __ZNK16IOAESAccelerator11getWorkLoopEv, 0xfffffff004a80a00
++.set __ZNK16IOAESAccelerator11getWorkLoopEv, 0xfffffff009b7869c
+ .globl __ZNK16IOAESAccelerator12getMetaClassEv
+-.set __ZNK16IOAESAccelerator12getMetaClassEv, 0xfffffff004a800c4
++.set __ZNK16IOAESAccelerator12getMetaClassEv, 0xfffffff009b779d4
