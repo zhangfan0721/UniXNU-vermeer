@@ -53,7 +53,11 @@ package/                source-storage runtime and boot helpers
 firmware/               the compiled device tree the board carries
 scripts/                build helpers (root tables, entry probe, policies)
 profiles/os/            23G90 OS profile
-kernel-patches/         patches applied on top of the UniXNU checkout
+patches/                patches, grouped by what they modify
+  upstream/               UniXNU tooling (ipsw.py, shengufs)
+  xnu/                    the device-side XNU series
+  provider/               the software AES provider
+  bindings/               the rebuilt IOAESAccelerator table
   source-nativeaes.patch    software AES provider + guard extension
   nativeaes-obs.patch       observation of the provider start path
   armdriver-obs.patch       pass the observation macro to the provider build
@@ -63,7 +67,7 @@ kernel-patches/         patches applied on top of the UniXNU checkout
   bindings/                 the rebuilt IOAESAccelerator address table
 extra-patches/          observation overlays and their series-extra list
 m4-root/                SHNGROOT v2 container recipe (host only)
-reports/                stage reports
+docs/reports/           stage reports
 .github/workflows/      kernel build
 docs/                   status, milestones, build guide
 ```

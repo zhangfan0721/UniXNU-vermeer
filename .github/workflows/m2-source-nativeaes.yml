@@ -314,8 +314,8 @@ jobs:
           # 1) Rebuilt IOAESAccelerator bindings (this device's donor, 23G90) plus the
           #    qualified crypto-bootstrap guard extension. Reviewed evidence, not a
           #    silent relaxation -- the patch body states the three qualifications.
-          git apply --check "$GITHUB_WORKSPACE/kernel-patches/source-nativeaes.patch"
-          git apply "$GITHUB_WORKSPACE/kernel-patches/source-nativeaes.patch"
+          git apply --check "$GITHUB_WORKSPACE/patches/provider/source-nativeaes.patch"
+          git apply "$GITHUB_WORKSPACE/patches/provider/source-nativeaes.patch"
           echo "bindings sha: $(shasum -a 256 scripts/data/native-aes-original-bindings.S | awk '{print $1}')"
           echo "set lines: $(grep -c '^[.]set' scripts/data/native-aes-original-bindings.S)"
           echo "guard: $(grep -c 'Qualifying combinations' scripts/build-xnu-4k-baseline.sh)"
@@ -323,13 +323,13 @@ jobs:
           #     only remaining variable versus the good baseline is the rebuilt bindings.
           echo "prelink abs fix: disabled (control run)"
           # 1c) NativeAES start-path observation (enter / crypto check / super start / KAT / register).
-          (cd drivers/SoftwareAES && git apply --check "$GITHUB_WORKSPACE/kernel-patches/nativeaes-obs.patch")
-          (cd drivers/SoftwareAES && git apply "$GITHUB_WORKSPACE/kernel-patches/nativeaes-obs.patch")
+          (cd drivers/SoftwareAES && git apply --check "$GITHUB_WORKSPACE/patches/provider/nativeaes-obs.patch")
+          (cd drivers/SoftwareAES && git apply "$GITHUB_WORKSPACE/patches/provider/nativeaes-obs.patch")
           echo "nativeaes obs: $(grep -c 'NAES_OBS' drivers/SoftwareAES/NativeAES.cpp)"
           # 1d) The provider object is compiled by build-arm-driver.py, not by the XNU
           #     makefile, so the observation macro has to be added there too.
-          git apply --check "$GITHUB_WORKSPACE/kernel-patches/armdriver-obs.patch"
-          git apply "$GITHUB_WORKSPACE/kernel-patches/armdriver-obs.patch"
+          git apply --check "$GITHUB_WORKSPACE/patches/provider/armdriver-obs.patch"
+          git apply "$GITHUB_WORKSPACE/patches/provider/armdriver-obs.patch"
           echo "arm-driver obs: $(grep -c 'XNU_NATIVE_AES_OBS' scripts/build-arm-driver.py)"
           # 2) Turn the provider on while keeping CRYPTO_BOOTSTRAP=source.
           DC="$GITHUB_WORKSPACE/UniXNU-vermeer/configs/vermeer_defconfig"
@@ -440,7 +440,7 @@ jobs:
           test "$HEAD" = "2b350fb0ed773978e59f5fceb595ca0edf93648a" || {
             echo "board pin mismatch"; exit 1;
           }
-          PATCH="$GITHUB_WORKSPACE/patches/shengufs-dma-width-fix.patch"
+          PATCH="$GITHUB_WORKSPACE/patches/upstream/shengufs-dma-width-fix.patch"
           test -f "$PATCH" || { echo "patch missing: $PATCH"; exit 1; }
           git -C "$DEST" apply --check "$PATCH"
           git -C "$DEST" apply "$PATCH"

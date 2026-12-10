@@ -44,7 +44,11 @@ board/                  设备仓库输入
   dts/                  vermeer.dts：硬件设备树
   patches/xnu/          设备侧内核补丁系列
 
-kernel-patches/         UniXNU 之上的补丁
+patches/                按修改对象分组的补丁
+  upstream/               UniXNU 工具（ipsw.py、shengufs）
+  xnu/                    设备侧 XNU 系列
+  provider/               软件 AES 提供者
+  bindings/               重建的 IOAESAccelerator 地址表
   source-nativeaes.patch    启用软件 AES 提供者 + 守卫扩展
   nativeaes-obs.patch       提供者 start 路径观测
   armdriver-obs.patch       把观测宏传给提供者编译

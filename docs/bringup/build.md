@@ -24,20 +24,20 @@ apply to its `SoftwareAES` and `build-arm-driver.py`.
 
 ```sh
 # from the UniXNU checkout
-git apply /path/to/kernel-patches/source-nativeaes.patch
-git apply /path/to/kernel-patches/integrity-contract.patch
+git apply /path/to/patches/provider/source-nativeaes.patch
+git apply /path/to/patches/provider/integrity-contract.patch
 
 # provider object
-( cd drivers/SoftwareAES && git apply /path/to/kernel-patches/nativeaes-obs.patch )
+( cd drivers/SoftwareAES && git apply /path/to/patches/provider/nativeaes-obs.patch )
 
 # build helper
-git apply /path/to/kernel-patches/armdriver-obs.patch
+git apply /path/to/patches/provider/armdriver-obs.patch
 ```
 
 `prelink-abs-fix.patch` touches `kits/XnuPrelink/fileset_layout.py`:
 
 ```sh
-( cd kits/XnuPrelink && git apply /path/to/kernel-patches/prelink-abs-fix.patch )
+( cd kits/XnuPrelink && git apply /path/to/patches/provider/prelink-abs-fix.patch )
 ```
 
 It is documented but currently **not** applied — measurements showed it does not

@@ -76,7 +76,7 @@ jobs:
           # 23G90's BuildManifest.plist has five identities and the two "Research Customer" ones
           # carry no RestoreBehavior key at all. ipsw.py indexes it directly, so the very first
           # iteration raises KeyError. Upstream has the same line on main; nothing else changes.
-          PATCH="$GITHUB_WORKSPACE/patches/ipsw-identity-optional-restorebehavior.patch"
+          PATCH="$GITHUB_WORKSPACE/patches/upstream/ipsw-identity-optional-restorebehavior.patch"
           test -f "$PATCH" || { echo "patch missing: $PATCH"; exit 1; }
           git apply --check "$PATCH"
           git apply "$PATCH"
