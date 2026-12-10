@@ -33,7 +33,7 @@ PID1 随后阻塞：Image4 ignition 在等待 `IOAESAccelerator` 服务，本 So
 `ignition_blob` 的门永不释放。
 
 详见 [`docs/STATUS.md`](docs/STATUS.md)，
-各阶段修了什么见 [`docs/bringup/milestones.md`](docs/bringup/milestones.md)。
+各阶段修了什么见 [`docs/milestones.md`](docs/milestones.md)。
 
 ## 目录
 
@@ -110,7 +110,7 @@ payload 与启动镜像：
 ./unixnu bootimg       -D ../UniXNU-vermeer --os ios-26.6.2-23G90-iphone18_3
 ```
 
-完整步骤见 [`docs/bringup/build.md`](docs/bringup/build.md)。
+完整步骤见 [`docs/build.md`](docs/build.md)。
 
 ## 启动
 
@@ -126,7 +126,7 @@ fastboot boot boot.img
 
 ## 参考来源
 
-构建依据、对照对象与不包含的内容见 [`REFERENCES.md`](REFERENCES.md)。
+构建依据、对照对象与不包含的内容见 [`references.md`](references.md)。
 
 ## 注意
 

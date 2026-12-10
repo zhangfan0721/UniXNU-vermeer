@@ -50,7 +50,7 @@ truncated and the sequence number is the reliable signal.
 
 ## Patches
 
-Apply order matters. `docs/bringup/build.md` lists it. Two of the patches touch
+Apply order matters. `docs/build.md` lists it. Two of the patches touch
 submodules (`drivers/SoftwareAES`, `kits/XnuPrelink`) and must be applied from
 inside those checkouts.
 
@@ -60,8 +60,8 @@ controlled run showed it does not change the outcome.
 ## Documentation
 
 - `docs/STATUS.md` — where the bring-up stands and what blocks it
-- `docs/bringup/milestones.md` — what each stage broke on, and the real cause
-- `docs/bringup/build.md` — the build and boot procedure
+- `docs/milestones.md` — what each stage broke on, and the real cause
+- `docs/build.md` — the build and boot procedure
 
 Keep these current. A claim that is not reproducible from the tree is not a
 result.
