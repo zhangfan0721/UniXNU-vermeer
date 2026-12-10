@@ -6,14 +6,13 @@ CONFIG_XNU_ARMVIRT_PLATFORM=n
 # which starves the ignition_blob gate and blocks launchd. Enable the recorded, 23G90-pinned
 # software IOAESAccelerator (NativeAES) to satisfy that wait. NativeAES requires the
 # prelinked crypto closure (build-xnu-4k-baseline.sh:191-196).
-CONFIG_XNU_NATIVE_AES=y
 # "prelinked" leaves the original corecrypto as the only provider in the bootstrap pass;
 # that pass is EXPECTED to fail linking (no crypto archive yet) after emitting compile
 # records. kernel.py:197-213 tolerates this, then builds archives and runs the final pass:
 #   Undefined symbols for architecture arm64e:
 #     "_source_corecrypto14_original", referenced from OSKext::start(bool)
 # The OS profile's ipados.config already selects "prelinked".
-CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+CONFIG_XNU_CRYPTO_BOOTSTRAP="source"
 # The prelink emits an MH_FILESET kernel and the kit's fileset_layout.split_references reads the
 # linker's LC_DYLD_CHAINED_FIXUPS (v2 split-segment records). Without this switch the linked
 # kernel has no such command and the prelink stops with "Native image has no split-segment

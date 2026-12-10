@@ -340,7 +340,23 @@ jobs:
           #    exactly as the prelinked path does. Without this the AES archive is
           #    never built and build-xnu-4k-baseline.sh line 814 fails closed.
           BT="$GITHUB_WORKSPACE/UniXNU-vermeer/board.toml"
-          python3 -c "import sys,pathlib; p=pathlib.Path(sys.argv[1]); t=p.read_text(); old_inc='include = [\"ArmDTPlatform\", \"ArmCpu\", \"XnuPrelink\", \"DarwinBoot\", \"GopFramebuffer\", \"AppleKeyStoreState\", \"ShengUfs\", \"RamBlock\"]'; new_inc='include = [\"ArmDTPlatform\", \"ArmCpu\", \"SoftwareAES\", \"XnuPrelink\", \"DarwinBoot\", \"GopFramebuffer\", \"AppleKeyStoreState\", \"ShengUfs\", \"RamBlock\"]'; assert old_inc in t, 'include anchor missing: '+repr([l for l in t.splitlines() if l.startswith('include =')][:1]); t=t.replace(old_inc,new_inc,1); old_arc='\"component:RamBlock\", \"build-fileset-release-reference.py --tree . --lto\"'; new_arc='\"component:RamBlock\", \"component:SoftwareAES\", \"build-software-aes-bindings.py\", \"build-fileset-release-reference.py --tree . --lto\"'; assert old_arc in t, 'archives anchor missing'; t=t.replace(old_arc,new_arc,1); p.write_text(t)" "$BT"
+          python3 - "$BT" <<"PYEOF"
+          import sys, pathlib
+          p = pathlib.Path(sys.argv[1]); t = p.read_text(); out = t
+          inc = [l for l in out.splitlines() if l.startswith("include =")]
+          assert inc, "include anchor missing"
+          if "SoftwareAES" not in inc[0]:
+              out = out.replace(inc[0], inc[0].replace('"ArmCpu",', '"ArmCpu", "SoftwareAES",', 1), 1)
+          arc_old = '"component:RamBlock", "build-fileset-release-reference.py --tree . --lto"'
+          arc_new = '"component:RamBlock", "component:SoftwareAES", "build-software-aes-bindings.py", "build-fileset-release-reference.py --tree . --lto"'
+          if arc_old in out:
+              out = out.replace(arc_old, arc_new, 1)
+          elif '"component:SoftwareAES"' not in out:
+              raise SystemExit("archives anchor missing")
+          if out != t: p.write_text(out)
+          print("SoftwareAES in include:", "SoftwareAES" in [l for l in out.splitlines() if l.startswith("include =")][0])
+          print("SoftwareAES in archives:", '"component:SoftwareAES"' in out)
+          PYEOF
           grep -n "SoftwareAES" "$BT" | head -4
           # 4) Diagnostic: record the exact link inputs this combination resolves to,
           #    so the pure-source and source+AES runs can be diffed on ld command,
