@@ -44,33 +44,33 @@ See [`docs/STATUS.md`](docs/STATUS.md) for the current blocker and
 ## Layout
 
 ```
-board/                  device repository inputs
-  board.toml            board description (archives, components, payload, ADT)
-  configs/              vermeer_defconfig: the CONFIG_XNU_* switches
-  dts/                  vermeer.dts: hardware device tree
-  patches/              device-side kernel patch series
-
+board.toml              board description (archives, components, payload, ADT)
+configs/                vermeer_defconfig: the CONFIG_XNU_* switches
+dts/                    vermeer.dts: hardware device tree
+patches/xnu/            device-side kernel patch series
+drivers/ShengUfs/       the UFS driver and its source-storage adapter
+package/                source-storage runtime and boot helpers
+firmware/               the compiled device tree the board carries
+scripts/                build helpers (root tables, entry probe, policies)
+profiles/os/            23G90 OS profile
 kernel-patches/         patches applied on top of the UniXNU checkout
-  source-nativeaes.patch    enable the software AES provider + guard extension
+  source-nativeaes.patch    software AES provider + guard extension
   nativeaes-obs.patch       observation of the provider start path
   armdriver-obs.patch       pass the observation macro to the provider build
   prelink-abs-fix.patch     keep N_ABS bindings at their reviewed address
   integrity-contract.patch  fileset integrity contract tools
   oskrypt-hooks-off.patch   provider/consumer macro consistency
   bindings/                 the rebuilt IOAESAccelerator address table
-
-m4-root/                root container (M3–M4)
-  build_candidate.py    build a SHNGROOT v2 container from the IPSW DMGs
-  finalize_candidate.py finalize and verify the assembled container
-  write_chunked.sh      write it to the unixnu partition in chunks
-  root-policies.bin     signed owner policy bundle (1152 B)
-
+extra-patches/          observation overlays and their series-extra list
+m4-root/                SHNGROOT v2 container recipe (host only)
+reports/                stage reports
 .github/workflows/      kernel build
-profiles/os/            23G90 OS profile
-extra-patches/          observation overlays and their series-extra
-patches/                shengufs DMA access-width fix
 docs/                   status, milestones, build guide
 ```
+
+This repository **is** the board repository: `board.toml` sits at the root, so the
+recipes address it as `-D ../UniXNU-vermeer` after checking the tree out beside
+UniXNU. Nothing else has to be fetched for the board side.
 
 ## Inputs you must provide
 
@@ -79,9 +79,8 @@ Nothing large is stored here. You need:
 1. **The restore IPSW** — `iPhone18,3_26.6.2_23G90_Restore.ipsw` from Apple's CDN.
    Extract `os.dmg` and `systemos.dmg` from it.
 2. **A UniXNU checkout** at pin `18ff86af`.
-3. **A board repository** at pin `2b350fb0`
-   (`github.com/qusno1/UniXNU-vermeer`).
-4. **The 23G90 owner policies** for the trust cache and root authentication.
+3. **The 23G90 owner policies** for the trust cache and root authentication;
+   `scripts/make-root-policies.py` derives them from the IPSW.
 
 Every input is checked by SHA-256 before use; a mismatch stops the build.
 

@@ -4,13 +4,14 @@ LE header + report, assuming OS/SystemOS windows are already written correctly.
 Verifies window SHAs from the source raws before finalizing.
 """
 from pathlib import Path
+import os
 import hashlib, json, struct, os
 
-ROOT=Path('/mnt/d/DeepSeek Harness/K70-fresh')
+ROOT=Path(__file__).resolve().parent.parent
 D=ROOT/'audit/m4-preflight/rebuilt-23G90-v1'
 IMG=D/'userdata/userdata-root.img'
-OS_RAW=Path('/mnt/d/DeepSeek Harness/XUNiosk70/ios26/ipsw-out/os.dmg')
-SYS_RAW=Path('/mnt/d/DeepSeek Harness/XUNiosk70/ios26/ipsw-out/systemos.dmg')
+OS_RAW=Path(os.environ.get('OS_DMG',''))
+SYS_RAW=Path(os.environ.get('SYSTEMOS_DMG',''))
 OS_TBL=D/'OS.vroot'
 SYS_TBL=D/'SystemOS.vroot'
 MIB=1<<20; BLOCK=4096

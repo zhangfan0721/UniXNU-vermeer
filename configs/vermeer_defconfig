@@ -28,7 +28,7 @@ CONFIG_XNU_KERNEL_CHAINED_FIXUPS=y
 # ShengUfs to build-sheng-source-storage.py, which builds the deferred IOBlockStorageDevice
 # adapter plus the SourceStorage runtime that loads the original IOStorageFamily and APFS and
 # authenticates the signed root policies. That makes the policy bundle a build input, so
-# scripts/policies/ipados-27.0.1-24A446 carries the OS and SystemOS headers and their 395-byte
+# scripts/policies/ios-26.6.2-23G90-iphone18_3 carries the OS and SystemOS headers and their 395-byte
 # owner anchor. Those are the same files sheng uses for this profile, and they are the right
 # ones because the profile pins the same image: os_image_sha256 8a12cdad... and
 # systemos_image_sha256 d5b4873d... with the matching volume UUIDs.

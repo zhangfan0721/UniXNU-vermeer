@@ -6,8 +6,7 @@ name: k70-ios26-source-nativeaes
 # and the build passes SDKROOT=iphoneos with -miphoneos-version-min=$UNIXNU_IOS_VERSION.
 #
 # ios_version in the profile is the DEPLOYMENT TARGET (-miphoneos-version-min), not the
-# donor build number. The official profiles use <major>.0 (23F84 has 26.0, 24A446 has
-# 27.0), so this one uses 26.0; the donor label 23G90 / 26.6.2 lives in [ipsw] and never
+# donor build number. Profiles use <major>.0, so this one uses 26.0; the donor label 23G90 / 26.6.2 lives in [ipsw] and never
 # becomes a compiler floor. The runner therefore only has to carry an SDK >= 26.0, which
 # macos-26 + Xcode 26.6 (SDK 26.5) satisfies.
 
@@ -34,7 +33,6 @@ on:
 
 env:
   UNIXNU_PIN:    18ff86afcb26764c80d18e76bc3189da05a18371
-  BOARD_PIN:     2b350fb0ed773978e59f5fceb595ca0edf93648a
   PROFILE_DIR:   ios-26.6.2-23G90-iphone18_3
   HOMEBREW_NO_AUTO_UPDATE: 1
   HOMEBREW_NO_INSTALL_CLEANUP: 1
@@ -66,14 +64,18 @@ jobs:
           git -C UniXNU submodule update -q --init --recursive --depth 1
           echo "DarwinBoot: $(git -C UniXNU/drivers/DarwinBoot rev-parse HEAD)"
 
-      - name: Checkout the board repository beside it
+      - name: Use this repository as the board repository
         run: |
           set -euo pipefail
+          # This repository IS the board repository: board.toml sits at its root and
+          # the recipes read it through -D ../UniXNU-vermeer. Expose a stable path
+          # beside the UniXNU checkout instead of fetching a second copy.
+          test -f "$GITHUB_WORKSPACE/board.toml" || { echo "board.toml missing"; exit 1; }
           git init -q UniXNU-vermeer
-          git -C UniXNU-vermeer remote add origin https://github.com/qusno1/UniXNU-vermeer.git
-          git -C UniXNU-vermeer fetch -q --depth 1 origin "$BOARD_PIN"
+          git -C UniXNU-vermeer remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -C UniXNU-vermeer fetch -q --depth 1 origin "$GITHUB_SHA"
           git -C UniXNU-vermeer checkout -q FETCH_HEAD
-          test "$(git -C UniXNU-vermeer rev-parse HEAD)" = "$BOARD_PIN" || { echo "board not at pin"; exit 1; }
+          echo "board repo: $(git -C UniXNU-vermeer rev-parse HEAD)"
 
       - name: Inject K70 diagnostic overlay patches (CI1)
         run: |
