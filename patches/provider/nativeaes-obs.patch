@@ -7,7 +7,7 @@ index febdc09..d8e23af 100644
  }
  
 +#if defined(XNU_NATIVE_AES_OBS) && XNU_NATIVE_AES_OBS
-+extern void k70_obs_append(const char *line);
++extern "C" void k70_obs_append(const char *line);
 +#define NAES_OBS(s) k70_obs_append(s)
 +#else
 +#define NAES_OBS(s) do { } while (0)
