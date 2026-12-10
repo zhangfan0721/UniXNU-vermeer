@@ -3,6 +3,8 @@
 Bring-up of iOS 26.6.2 (23G90) userland on the Xiaomi Redmi K70 (codename
 `vermeer`, Qualcomm SM8550) using a self-built ARM64e XNU.
 
+Read this in [中文](README.zh-CN.md).
+
 This repository is a **reproducible build**: it carries the board configuration,
 the patch set and the build recipes. Large inputs (IPSW, DMGs, images) are never
 committed; the scripts fetch or take them from a path you provide and verify them
@@ -37,7 +39,7 @@ PID1 then blocks before it can run: Image4 ignition waits forever on the
 gate is never released.
 
 See [`docs/STATUS.md`](docs/STATUS.md) for the current blocker and
-[`docs/MILESTONES.md`](docs/MILESTONES.md) for what each stage fixed.
+[`docs/bringup/milestones.md`](docs/bringup/milestones.md) for what each stage fixed.
 
 ## Layout
 
@@ -63,7 +65,10 @@ m4-root/                root container (M3–M4)
   write_chunked.sh      write it to the unixnu partition in chunks
   root-policies.bin     signed owner policy bundle (1152 B)
 
-workflows/              GitHub Actions kernel build
+.github/workflows/      kernel build
+profiles/os/            23G90 OS profile
+extra-patches/          observation overlays and their series-extra
+patches/                shengufs DMA access-width fix
 docs/                   status, milestones, build guide
 ```
 
@@ -81,6 +86,8 @@ Nothing large is stored here. You need:
 Every input is checked by SHA-256 before use; a mismatch stops the build.
 
 ## Build
+
+Full procedure in [`docs/bringup/build.md`](docs/bringup/build.md).
 
 Kernel:
 
@@ -108,8 +115,7 @@ Payload and boot image:
 ./unixnu bootimg       -D ../UniXNU-vermeer --os ios-26.6.2-23G90-iphone18_3
 ```
 
-The workflow in `workflows/` runs the kernel step on a macOS runner. Copy it to
-`.github/workflows/` in the repository that hosts the build.
+The workflow in `.github/workflows/` runs the kernel step on a macOS runner.
 
 ## Booting
 
