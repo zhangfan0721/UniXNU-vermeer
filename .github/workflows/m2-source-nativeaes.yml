@@ -453,8 +453,8 @@ jobs:
           test -f "$DEST/NativeUfs.cpp" || { echo "NativeUfs.cpp not found"; exit 1; }
           HEAD=$(git -C "$GITHUB_WORKSPACE/UniXNU-vermeer" rev-parse HEAD)
           echo "board HEAD: $HEAD"
-          test "$HEAD" = "2b350fb0ed773978e59f5fceb595ca0edf93648a" || {
-            echo "board pin mismatch"; exit 1;
+          test "$HEAD" = "$GITHUB_SHA" || {
+            echo "board checkout does not match this run's commit"; exit 1;
           }
           PATCH="$GITHUB_WORKSPACE/patches/upstream/shengufs-dma-width-fix.patch"
           test -f "$PATCH" || { echo "patch missing: $PATCH"; exit 1; }
@@ -714,7 +714,7 @@ jobs:
             echo "| --- | --- |"
             echo "| profile | $PROFILE_DIR |"
             echo "| UniXNU pin | $UNIXNU_PIN |"
-            echo "| board pin | $BOARD_PIN |"
+            echo "| board | this repository at $GITHUB_SHA |"
             echo "| Xcode | $(xcodebuild -version 2>/dev/null | sed -n 1p) |"
             echo "| iPhoneOS SDK | $(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null) |"
           } >> "$GITHUB_STEP_SUMMARY"
