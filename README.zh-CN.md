@@ -119,6 +119,11 @@ fastboot boot boot.img
 屏幕显示带编号的启动检查点，底部是最后阶段标记和 launchd 进程行。蓝色的
 `PROC:` / `EXIT:` 表示 launchd 的 exec 签名被接受。
 
+
+## 参考来源
+
+构建依据、对照对象与不包含的内容见 [`REFERENCES.md`](REFERENCES.md)。
+
 ## 注意
 
 - **不要刷机。** `fastboot boot` 只把镜像载入内存。

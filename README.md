@@ -128,6 +128,12 @@ The display shows numbered boot checkpoints and, at the bottom, the last marked
 stage plus the launchd process lines. `PROC:` and `EXIT:` in blue mean launchd's
 exec signature was accepted.
 
+
+## References
+
+What this tree is built from, what it was measured against, and what it is
+not: [`REFERENCES.md`](REFERENCES.md).
+
 ## Notes
 
 - Do not flash. `fastboot boot` only loads the image into memory.
